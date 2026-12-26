@@ -13,7 +13,7 @@ import java.util.Base64
 private const val CLIENT_AUTH_SALT = "952b4412f002315aa50751032fcaab03"
 private const val SECURE_TOKEN_SALT = "if_you_copy_this_you_might_die_a_painful_death"
 private const val USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
-    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
 class ApiError(message: String, val code: String? = null) : Exception(message)
 
@@ -21,7 +21,7 @@ data class Captcha(val top: Int, val background: String, val slider: String)
 data class AuthToken(val token: String?, val captcha: Captcha?)
 data class Session(val authHash: String, val premium: Boolean, val locHash: String, val alc: List<String>)
 data class ProxyCreds(val username: String, val password: String)
-data class DataCenter(val name: String, val proOnly: Boolean, val hosts: List<String>)
+data class DataCenter(val name: String, val proOnly: Boolean, val hosts: List<String>, val country: String)
 
 private fun hex(algorithm: String, s: String) =
     MessageDigest.getInstance(algorithm).digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
@@ -78,7 +78,7 @@ class WindscribeApi {
                     .map { it.optString("hostname").trim() }.filter { it.isNotEmpty() }.take(4)
                 if (hosts.isEmpty()) null else DataCenter(
                     "${loc.optString("name")}: ${g.optString("city")} ${g.optString("nick")}",
-                    g.optInt("pro") != 0, hosts)
+                    g.optInt("pro") != 0, hosts, loc.optString("country_code"))
             }
         }
     }

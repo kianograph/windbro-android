@@ -16,6 +16,7 @@ jobs:
           export PATH="$PATH:$(go env GOPATH)/bin"
           make lib_install
           make lib_android
+          mkdir -p "$GITHUB_WORKSPACE/app/libs"
           cp libbox.aar "$GITHUB_WORKSPACE/app/libs/"
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.9" }

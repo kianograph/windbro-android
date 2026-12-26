@@ -31,7 +31,7 @@ fun buildConfig(hosts: List<String>, creds: ProxyCreds): JSONObject {
     val domains = resolved.map { it.first.split(".").takeLast(2).joinToString(".") }.distinct()
 
     return obj(
-        "log" to obj("level" to "info"),
+        "log" to obj("level" to "info", "output" to "box.log"),
         "dns" to obj(
             "servers" to arr(
                 obj("type" to "https", "tag" to "dns-remote", "server" to "1.1.1.1", "detour" to "proxy"),
@@ -43,7 +43,7 @@ fun buildConfig(hosts: List<String>, creds: ProxyCreds): JSONObject {
             "final" to "dns-remote", "strategy" to "ipv4_only"),
         "inbounds" to arr(obj("type" to "tun", "tag" to "tun-in",
             "address" to arr("172.19.0.1/30", "fdfe:dcba:9876::1/126"),
-            "mtu" to 9000, "auto_route" to true, "strict_route" to true, "stack" to "mixed")),
+            "mtu" to 9000, "auto_route" to true, "strict_route" to true, "stack" to "gvisor")),
         "outbounds" to outbounds,
         "route" to obj(
             "rules" to arr(
@@ -52,7 +52,7 @@ fun buildConfig(hosts: List<String>, creds: ProxyCreds): JSONObject {
                 obj("port" to 53, "action" to "hijack-dns"),
                 obj("ip_is_private" to true, "action" to "route", "outbound" to "direct"),
                 obj("network" to "udp", "action" to "reject")),
-            "final" to "proxy", "auto_detect_interface" to true,
+            "final" to "proxy", "auto_detect_interface" to false,
             "default_domain_resolver" to "dns-remote"),
         "experimental" to obj("cache_file" to obj("enabled" to true, "store_fakeip" to true)),
     )
