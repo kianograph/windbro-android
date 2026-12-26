@@ -7,21 +7,36 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
+
+      - name: Look for saved libbox.aar
+        id: libbox
+        uses: actions/cache/restore@v4
+        with:
+          path: app/libs/libbox.aar
+          key: libbox-v1.14.4-ndk28-arm64
+
       - uses: actions/setup-go@v5
+        if: steps.libbox.outputs.cache-hit != 'true'
         with: { go-version: "1.25.5", cache: false }
-      - name: Install NDK
+      - name: Build libbox.aar
+        if: steps.libbox.outputs.cache-hit != 'true'
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.0.13004108" > /dev/null
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.0.13004108" >> "$GITHUB_ENV"
-      - name: Build libbox.aar
-        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.0.13004108"
           git clone --depth 1 -b v1.14.4 https://github.com/SagerNet/sing-box /tmp/sb
           cd /tmp/sb
           export PATH="$PATH:$(go env GOPATH)/bin"
           make lib_install
-          make lib_android
+          go run ./cmd/internal/build_libbox -target android -platform android/arm64
           mkdir -p "$GITHUB_WORKSPACE/app/libs"
           cp libbox.aar "$GITHUB_WORKSPACE/app/libs/"
+      - name: Save libbox.aar
+        if: steps.libbox.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: app/libs/libbox.aar
+          key: libbox-v1.14.4-ndk28-arm64
+
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.9" }
       - run: gradle :app:assembleDebug
