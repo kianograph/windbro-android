@@ -2,8 +2,6 @@
 
 An unofficial Windscribe client for Android, written in Kotlin and powered by [sing-box](https://github.com/SagerNet/sing-box). It's the Android version of WindBro for Windows.
 
-> **Unofficial app.** Not affiliated with or endorsed by Windscribe. It uses a private Windscribe API, which may change or stop working at any time, and using it may be against Windscribe's terms. Use it at your own risk.
-
 ## Features
 
 - Sign in with your Windscribe account, including 2FA and the slider captcha
@@ -68,6 +66,14 @@ On Windows, `make` may not be available, and `gomobile` 0.1.13 can crash on hidd
 - [sing-box](https://github.com/SagerNet/sing-box), the tunnel engine
 - [acylicide/access](https://github.com/acylicide/access), the source of the API logic
 
+## More info
+
+WindBro is an independent project, not affiliated with or endorsed by Windscribe or sing-box. It uses Windscribe's private client API with your own account, so it can break if Windscribe changes that API, and Windscribe's terms of service may restrict it.
+
+## Disclaimer
+
+**Use at your own risk.** WindBro is provided "as is", without warranty of any kind. It may stop working, fail to protect your privacy or leak traffic, and using it could get your Windscribe account restricted or banned. You are responsible for following the laws where you live and Windscribe's terms of service. The developer isn't liable for any damage or loss from using this app.
+
 ## License
 
-[GPL-3.0-or-later](LICENSE)
+[GNU General Public License v3.0 or later](LICENSE). Third-party components keep their own licenses.
