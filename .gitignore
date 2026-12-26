@@ -4,3 +4,8 @@
 build/
 app/libs/
 local.properties
+
+*.jks
+*.keystore
+
+*.hprof
