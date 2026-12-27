@@ -6,7 +6,7 @@ This fork of [WindBro for Android](https://github.com/rasool-mrr/windbro-android
 
 **Xiaomi TV Box S (2nd Gen)** — installation and VPN connection confirmed on a physical device. The exact APK variant used for that test was not recorded.
 
-[Download ARMv7 APK](https://github.com/kianograph/windbro-android/actions/runs/52180780733/artifacts/18004817377) · [Download Universal ARM ZIP](https://github.com/kianograph/windbro-android/actions/runs/52176056798/artifacts/18003160981) · [TV source](https://github.com/kianograph/windbro-android/tree/android-tv) · [Install test](https://github.com/kianograph/windbro-android/actions/runs/52180780733)
+[Download ARMv7 APK](https://github.com/kianograph/windbro-android/releases/download/v0.1.0-tv.1/WindBro-TV-ARMv7.apk) · [Download Universal ARM APK](https://github.com/kianograph/windbro-android/releases/download/v0.1.0-tv.1/WindBro-TV-Universal.apk) · [TV source](https://github.com/kianograph/windbro-android/tree/android-tv) · [Install test](https://github.com/kianograph/windbro-android/actions/runs/52180780733)
 
 ### Device compatibility
 
@@ -30,8 +30,8 @@ TV builds require Android 8.0 (API 26) or newer, Android VPN support and a Winds
 
 ### Install on a TV
 
-1. Sign in to GitHub to download a debug build above. These artifacts expire on **27 March 2027 (UTC)**. Check [Actions](https://github.com/kianograph/windbro-android/actions?query=branch%3Aandroid-tv) for newer builds.
-2. Open the ARMv7 APK directly. For Universal ARM, extract the ZIP first and transfer the APK inside to the TV. Renaming the ZIP will not work.
+1. Choose one debug-signed APK from [WindBro TV Preview 1](https://github.com/kianograph/windbro-android/releases/tag/v0.1.0-tv.1).
+2. Transfer the APK directly to the TV. Both builds are standalone APKs.
 3. Install the APK, open WindBro TV, sign in, choose a server and accept Android's VPN prompt. Check the public IP in a browser to verify traffic is routed through the VPN.
 
 If Android reports an invalid package, verify that the file is an APK and that the transfer finished. With an authorized ADB connection, run `adb shell getprop ro.product.cpu.abilist` to check the system, then `adb install --no-streaming -r WindBro-TV-ARMv7.apk` for the standalone file. Save the exact `INSTALL_FAILED_…` message. If multiple devices appear, add `-s SERIAL` after `adb`.
@@ -40,9 +40,9 @@ If Android reports an invalid package, verify that the file is an APK and that t
 
 **نصب و اتصال VPN روی شیائومی TV Box S نسل دوم تأیید شده است.** مدل‌های دیگر روی دستگاه واقعی آزمایش نشده‌اند. برنامه از اندروید ۸ به بالا با قابلیت VPN پشتیبانی می‌کند. برای کنترل با ریموت، گزینهٔ انتخاب‌شده با کادر فیروزه‌ای مشخص می‌شود. قطعهٔ کپچا را با دکمه‌های چپ و راست جابه‌جا کنید.
 
-- برای اندروید ۳۲ بیتی روی پردازندهٔ ARM، [فایل APK نسخهٔ ARMv7](https://github.com/kianograph/windbro-android/actions/runs/52180780733/artifacts/18004817377) را مستقیم نصب کنید.
-- برای اندروید ۶۴ بیتی ARM یا وقتی معماری دقیق را نمی‌دانید، [نسخهٔ یونیورسال ARM](https://github.com/kianograph/windbro-android/actions/runs/52176056798/artifacts/18003160981) را بگیرید. ابتدا فایل ZIP را استخراج کنید و فقط APK داخل آن را نصب کنید.
-- برای دانلود وارد گیت‌هاب شوید. پس از ورود به برنامه، سرور را انتخاب کنید و درخواست اتصال VPN را تأیید کنید. برای اطمینان از عبور ترافیک، IP عمومی را در مرورگر بررسی کنید.
+- برای اندروید ۳۲ بیتی روی پردازندهٔ ARM، [فایل APK نسخهٔ ARMv7](https://github.com/kianograph/windbro-android/releases/download/v0.1.0-tv.1/WindBro-TV-ARMv7.apk) را مستقیم نصب کنید.
+- برای اندروید ۶۴ بیتی ARM یا وقتی معماری دقیق را نمی‌دانید، [نسخهٔ یونیورسال ARM](https://github.com/kianograph/windbro-android/releases/download/v0.1.0-tv.1/WindBro-TV-Universal.apk) را بگیرید. فایل APK را مستقیم نصب کنید.
+- این نسخهٔ آزمایشی با امضای Debug منتشر شده است. پس از ورود به برنامه، سرور را انتخاب کنید و درخواست اتصال VPN را تأیید کنید. برای اطمینان از عبور ترافیک، IP عمومی را در مرورگر بررسی کنید.
 
 ## Shared features
 
