@@ -19,6 +19,26 @@ class CaptchaView(context: Context, private val c: Captcha) : View(context) {
     val solution get() = Math.round(x0 / scale)
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(37, 99, 235) }
 
+    init {
+        isFocusable = true
+        contentDescription = "Use left and right to slide the piece, then move down to confirm"
+    }
+
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        val direction = when (keyCode) {
+            android.view.KeyEvent.KEYCODE_DPAD_LEFT -> -1
+            android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> 1
+            else -> return super.onKeyDown(keyCode, event)
+        }
+        val step = if (event.repeatCount > 4) 3f else scale
+        x0 = (x0 + direction * step).coerceIn(0f, 221f - piece.width * scale)
+        trailX.add(Math.round(x0))
+        trailY.add(Math.round(h + 26f))
+        if (trailX.size > 50) { trailX.removeAt(0); trailY.removeAt(0) }
+        invalidate()
+        return true
+    }
+
     override fun onMeasure(w: Int, hs: Int) {
         val width = MeasureSpec.getSize(w)
         setMeasuredDimension(width, ((h + 44) * width / 221f).toInt())
@@ -28,6 +48,7 @@ class CaptchaView(context: Context, private val c: Captcha) : View(context) {
         canvas.drawBitmap(bg, null, RectF(0f, 0f, 221f, h), paint)
         val top = c.top * scale
         canvas.drawBitmap(piece, null, RectF(x0, top, x0 + piece.width * scale, top + piece.height * scale), paint)
+        paint.color = if (isFocused) Color.CYAN else Color.BLUE
         canvas.drawCircle(x0 + 16, h + 26, 16f, paint)
     }
     override fun onTouchEvent(e: MotionEvent): Boolean {

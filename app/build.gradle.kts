@@ -5,7 +5,7 @@ plugins {
 android {
     namespace = "app.windbro"
     compileSdk = 35
-    defaultConfig { applicationId = "app.windbro"; minSdk = 26; targetSdk = 35; versionCode = 1; versionName = "0.1" }
+    defaultConfig { applicationId = "app.windbro.tv"; minSdk = 26; targetSdk = 35; versionCode = 1; versionName = "0.1" }
     signingConfigs {
         create("release") {
             System.getenv("KEYSTORE_PATH")?.let { storeFile = file(it) }

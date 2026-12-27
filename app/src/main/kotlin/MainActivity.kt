@@ -69,6 +69,12 @@ class MainActivity : Activity() {
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
     private fun rounded(color: Int, radius: Int = 16) =
         GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
+    private fun highlighted(color: Int) = android.graphics.drawable.StateListDrawable().apply {
+        for (state in intArrayOf(android.R.attr.state_focused, android.R.attr.state_selected)) {
+            addState(intArrayOf(state), rounded(color).apply { setStroke(dp(3), Color.CYAN) })
+        }
+        addState(intArrayOf(), rounded(color))
+    }
     private fun params(top: Int = 12) = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(top) }
     private fun label(text: String, size: Float, color: Int = Color.WHITE, bold: Boolean = false) =
         TextView(this).apply {
@@ -77,11 +83,11 @@ class MainActivity : Activity() {
         }
     private fun button(text: String, color: Int = ACCENT, onClick: () -> Unit) = Button(this).apply {
         this.text = text; isAllCaps = false; textSize = 16f; setTextColor(Color.WHITE)
-        background = rounded(color); stateListAnimator = null; setOnClickListener { onClick() }
+        background = highlighted(color); stateListAnimator = null; setOnClickListener { onClick() }
     }
     private fun field(hintText: String, type: Int = InputType.TYPE_CLASS_TEXT) = EditText(this).apply {
         hint = hintText; inputType = type; setTextColor(Color.WHITE); setHintTextColor(MUTED)
-        background = rounded(CARD); setPadding(dp(16), dp(14), dp(16), dp(14))
+        background = highlighted(CARD); setPadding(dp(16), dp(14), dp(16), dp(14))
     }
 
     override fun onCreate(b: Bundle?) {
@@ -110,13 +116,17 @@ class MainActivity : Activity() {
     private fun showLogin() {
         root.removeAllViews()
         statusText = null; statusSub = null; power = null
-        root.addView(label("🌬️ WindBro", 34f, bold = true), params(48))
-        root.addView(label("Sign in with your Windscribe account", 15f, MUTED), params(4))
+        val form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(ScrollView(this).apply {
+            addView(form, FrameLayout.LayoutParams(minOf(dp(460), resources.displayMetrics.widthPixels - dp(40)), -2, Gravity.CENTER_HORIZONTAL))
+        }, params(0))
+        form.addView(label("🌬️ WindBro TV", 34f, bold = true), params(8))
+        form.addView(label("Sign in with your Windscribe account", 15f, MUTED), params(4))
         val user = field("Username")
         val pass = field("Password", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
         val code = field("2FA code (if you use it)", InputType.TYPE_CLASS_NUMBER)
-        root.addView(user, params(32)); root.addView(pass, params()); root.addView(code, params())
-        root.addView(button("Sign in") {
+        form.addView(user, params(32)); form.addView(pass, params()); form.addView(code, params())
+        form.addView(button("Sign in") {
             val u = user.text.toString().trim()
             val p = pass.text.toString()
             val two = code.text.toString().ifEmpty { null }
@@ -127,8 +137,11 @@ class MainActivity : Activity() {
                 val c = auth.captcha
                 if (c == null) finish(null) else {
                     val view = CaptchaView(this, c)
-                    AlertDialog.Builder(this).setTitle("Slide the piece into place").setView(view)
+                    AlertDialog.Builder(this).setTitle("Slide the piece into place").setView(FrameLayout(this).apply {
+                        addView(view, FrameLayout.LayoutParams(dp(260), -2, Gravity.CENTER))
+                    })
                         .setPositiveButton("OK") { _, _ -> finish(view) }.setNegativeButton("Cancel", null).show()
+                    view.requestFocus()
                 }
             }
         }, params(24))
@@ -139,8 +152,15 @@ class MainActivity : Activity() {
         query = ""
         val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         header.addView(label("🌬️ WindBro", 24f, bold = true), LinearLayout.LayoutParams(0, -2, 1f))
-        header.addView(label("Sign out", 14f, MUTED).apply { setPadding(dp(8), dp(8), 0, dp(8)); setOnClickListener { signOut() } })
-        root.addView(header)
+        header.addView(label("Sign out", 14f, MUTED).apply { setPadding(dp(8), dp(8), 0, dp(8)); isFocusable = true; background = highlighted(CARD); setOnClickListener { signOut() } })
+        val columns = LinearLayout(this)
+        root.addView(columns, LinearLayout.LayoutParams(-1, -1))
+        val controls = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        columns.addView(ScrollView(this).apply { addView(controls) },
+            LinearLayout.LayoutParams(0, -1, 0.44f).apply { marginEnd = dp(20) })
+        val results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        columns.addView(results, LinearLayout.LayoutParams(0, -1, 0.56f))
+        controls.addView(header)
 
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; background = rounded(CARD, 24); setPadding(dp(20), dp(18), dp(20), dp(18))
@@ -152,7 +172,7 @@ class MainActivity : Activity() {
                 startService(Intent(this, TunnelService::class.java))
             else (pending ?: fastest() ?: servers.firstOrNull())?.let { select(it) }
         }.also { card.addView(it, params(14)) }
-        root.addView(card, params())
+        controls.addView(card, params())
 
         val search = field("🔍  Search country or city")
         search.addTextChangedListener(object : TextWatcher {
@@ -160,13 +180,14 @@ class MainActivity : Activity() {
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) { query = s.toString().trim(); refresh() }
             override fun afterTextChanged(s: Editable?) {}
         })
-        root.addView(search, params())
-        root.addView(button("⚡ Ping all and sort by fastest", CARD) { pingAll() }, params(8))
+        results.addView(search, params())
+        controls.addView(button("⚡ Ping all and sort by fastest", CARD) { pingAll() }, params(8))
         val list = ListView(this).apply {
             divider = null; dividerHeight = dp(8); adapter = this@MainActivity.adapter
             setOnItemClickListener { _, _, i, _ -> select(shown[i]) }
         }
-        root.addView(list, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(10) })
+        results.addView(list, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(10) })
+        power?.requestFocus()
         renderStatus(TunnelService.status)
         background({
             val s = api.getSession(store.session!!)
@@ -188,7 +209,7 @@ class MainActivity : Activity() {
         statusText?.setTextColor(if (on) GREEN else if (busy) AMBER else Color.WHITE)
         statusSub?.text = pending?.let { "${flag(it.country)}  ${it.name}" } ?: "Pick a server, or press Connect"
         power?.text = if (on || busy) "Disconnect" else "Connect"
-        power?.background = rounded(if (on || busy) RED else ACCENT)
+        power?.background = highlighted(if (on || busy) RED else ACCENT)
     }
 
     private fun fastest() = pings.filterValues { it >= 0 }.minByOrNull { it.value }?.key
@@ -233,7 +254,7 @@ class MainActivity : Activity() {
         override fun getItemId(i: Int) = i.toLong()
         override fun getView(i: Int, old: View?, parent: ViewGroup): View {
             val row = old as? LinearLayout ?: LinearLayout(this@MainActivity).apply {
-                gravity = Gravity.CENTER_VERTICAL; background = rounded(CARD); setPadding(dp(14), dp(14), dp(14), dp(14))
+                gravity = Gravity.CENTER_VERTICAL; background = highlighted(CARD); setPadding(dp(14), dp(14), dp(14), dp(14))
                 addView(label("", 26f))
                 addView(label("", 15f).apply { setPadding(dp(12), 0, dp(8), 0) }, LinearLayout.LayoutParams(0, -2, 1f))
                 addView(label("", 13f, bold = true))
