@@ -15,7 +15,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: app/libs/libbox.aar
-          key: libbox-v1.14.4-ndk28-arm64
+          key: libbox-v1.14.4-ndk28-armv7-arm64
 
       - uses: actions/setup-go@v5
         if: steps.libbox.outputs.cache-hit != 'true'
@@ -29,7 +29,7 @@ jobs:
           cd /tmp/sb
           export PATH="$PATH:$(go env GOPATH)/bin"
           make lib_install
-          go run ./cmd/internal/build_libbox -target android -platform android/arm64
+          go run ./cmd/internal/build_libbox -target android -platform android/arm,android/arm64
           mkdir -p "$GITHUB_WORKSPACE/app/libs"
           cp libbox.aar "$GITHUB_WORKSPACE/app/libs/"
       - name: Save libbox.aar
@@ -37,16 +37,32 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: app/libs/libbox.aar
-          key: libbox-v1.14.4-ndk28-arm64
+          key: libbox-v1.14.4-ndk28-armv7-arm64
 
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.9" }
 
       - if: github.ref_type != 'tag'
         run: gradle :app:assembleDebug
+      - name: Verify ARMv7 and ARM64 native libraries in the TV APK
+        if: github.ref_type != 'tag'
+        run: |
+          python3 - <<'PY'
+          import hashlib, pathlib, zipfile
+          apk, = pathlib.Path("app/build/outputs/apk/debug").glob("*.apk")
+          with zipfile.ZipFile(apk) as archive:
+              for abi, bits, machine in [("armeabi-v7a", 1, 40), ("arm64-v8a", 2, 183)]:
+                  path = f"lib/{abi}/libbox.so"
+                  with archive.open(path) as lib:
+                      header = lib.read(20)
+                  if header[:4] != b"\x7fELF" or header[4] != bits or int.from_bytes(header[18:20], "little") != machine:
+                      raise SystemExit(f"Incorrect architecture for {path}")
+                  print(path, archive.getinfo(path).file_size)
+          print("SHA256", hashlib.sha256(apk.read_bytes()).hexdigest())
+          PY
       - if: github.ref_type != 'tag'
         uses: actions/upload-artifact@v4
-        with: { name: windbro-apk, path: app/build/outputs/apk/debug/*.apk }
+        with: { name: WindBro-TV-Universal-ARM, path: app/build/outputs/apk/debug/*.apk }
 
       - name: Publish release
         if: github.ref_type == 'tag'
