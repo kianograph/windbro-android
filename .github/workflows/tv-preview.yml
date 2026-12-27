@@ -1,0 +1,69 @@
+name: Publish WindBro TV preview
+on:
+  push:
+    branches: [android-tv]
+    paths: ['.github/workflows/tv-preview.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'kianograph/windbro-android'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v0.1.0-tv.1
+    steps:
+      - name: Retrieve tested APKs and verify their identity
+        run: |
+          set -eu
+          gh api repos/$GH_REPO/actions/artifacts/18004817377/zip > WindBro-TV-ARMv7.apk
+          gh api repos/$GH_REPO/actions/artifacts/18003160981/zip > universal.zip
+          unzip -p universal.zip app-debug.apk > WindBro-TV-Universal.apk
+          cat > SHA256SUMS.txt <<'EOF'
+          d4356e2a2259ff5761a55025d6d8cc9991cffa80b76fab6a1d1247d507ef0db0  WindBro-TV-ARMv7.apk
+          3f7cf0ad305f310596aea5bf6c53f1879378785c62649a3a7eb11c92b7b86ba8  WindBro-TV-Universal.apk
+          EOF
+          sha256sum -c SHA256SUMS.txt
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          for apk in WindBro-TV-*.apk; do
+            "$tools/apksigner" verify --verbose "$apk"
+            "$tools/aapt" dump badging "$apk" | grep -E '^package:|^native-code:'
+          done
+      - name: Publish and verify release assets
+        run: |
+          set -eu
+          cat > notes.md <<'EOF'
+          ## WindBro for Android TV and Google TV
+
+          **Android 8.0+ · ARM · Windscribe account required**
+
+          Download one APK from **Assets**. Both are standalone installers.
+
+          | File | Use on |
+          | --- | --- |
+          | WindBro-TV-ARMv7.apk | 32-bit ARM Android, including Xiaomi TV Box S (2nd Gen) running a 32-bit OS |
+          | WindBro-TV-Universal.apk | 32-bit or 64-bit ARM Android, or if unsure |
+
+          ### What's included
+
+          - TV launcher entry, two-column server browser and visible remote focus
+          - D-pad control of the login slider and support for two-factor authentication
+          - Server search, latency sorting and VPN connect/disconnect
+
+          Installation and VPN connection were confirmed on Xiaomi TV Box S (2nd Gen). Both packages installed on an Android 11 emulator. Other models have not been verified on hardware.
+
+          **Preview builds.** These are the original debug-signed APKs from the [ARMv7](https://github.com/kianograph/windbro-android/actions/runs/52180780733) and [Universal](https://github.com/kianograph/windbro-android/actions/runs/52176056798) builds. They use separate application IDs. A future signing-key change may require uninstalling and signing in again. UDP is blocked. Check your public IP after connecting. This unofficial client is independent of Windscribe.
+
+          ### راهنمای نصب
+
+          برای اندروید ۳۲ بیتی شیائومی باکس نسل دوم فایل ARMv7 را بگیرید. برای اندروید ۶۴ بیتی ARM یا اگر از معماری دستگاه مطمئن نیستید، Universal را انتخاب کنید. فقط یک فایل APK لازم است. فایل‌های Source code برای نصب نیستند.
+
+          نصب و اتصال روی شیائومی باکس نسل دوم تأیید شده است. این نسخه آزمایشی است و با امضای Debug منتشر می‌شود.
+          EOF
+          gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --title "WindBro TV 0.1.0 • Preview 1" --notes-file notes.md WindBro-TV-ARMv7.apk WindBro-TV-Universal.apk SHA256SUMS.txt
+          gh release view "$TAG" --json url,isDraft,isPrerelease,assets --jq '{url,isDraft,isPrerelease,files:[.assets[].name]}'
+          gh release download "$TAG" --dir check
+          cd check
+          sha256sum -c SHA256SUMS.txt
